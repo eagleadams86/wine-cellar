@@ -1353,6 +1353,10 @@
   #dataDialog p { font-size: var(--fs-xs); color: var(--text-secondary); margin: 0 0 12px; }
   #dataDialog hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
   #dataDialog .datarow { display: flex; gap: 10px; flex-wrap: wrap; margin: 0; }
+  /* At 320px (or 400% zoom) the longest label is wider than the window, and a
+     nowrap button made the whole window scroll sideways — WCAG 1.4.10. It
+     wraps only then; at every other width nothing moves. */
+  #dataDialog .datarow button { max-width: 100%; white-space: normal; }
   #dataDialog details.danger-zone > p { margin: 10px 0 12px; }
   #dataDialog .datafoot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; }
   #clearDialog { padding: 18px; }
@@ -2735,7 +2739,7 @@ html[data-booting] footer { visibility: hidden; }
 
 <dialog id="dataDialog" aria-labelledby="dataTitle">
   <h2 id="dataTitle">Back Up &amp; Restore</h2>
-  <p>One JSON file holding every wine, every opened bottle and your settings — a copy you keep,
+  <p>One JSON file holding every wine, every opened bottle, every pairing and your settings — a copy you keep,
     independent of this browser and of any account. If you don’t sign in to sync, clearing your
     browser data is the one thing that will lose your cellar.</p>
   <div class="datarow">
@@ -2758,7 +2762,7 @@ html[data-booting] footer { visibility: hidden; }
     what the file holds and asked to confirm first.</p>
   <details class="danger-zone">
     <summary>Start Again</summary>
-    <p>Deletes every wine and every opened bottle. Your settings, your theme and your Claude key are kept.</p>
+    <p>Deletes every wine, every opened bottle and every pairing. Your settings, your theme and your Claude key are kept.</p>
     <div class="datarow">
       <button type="button" id="clearBtn" class="danger">Delete All Data</button>
     </div>
@@ -2817,14 +2821,15 @@ html[data-booting] footer { visibility: hidden; }
   <fieldset class="formpanel">
     <legend>What to Include</legend>
     <label class="checkline"><input type="checkbox" id="shareNotes">
-      <span>Notes and where each wine is kept</span></label>
+      <span>Notes, where each wine is kept and where it came from</span></label>
     <label class="checkline"><input type="checkbox" id="sharePaid">
       <span>What you paid for each wine</span></label>
     <label class="checkline"><input type="checkbox" id="shareOpened">
       <span>The list of bottles opened, with ratings</span></label>
-    <p class="hint" style="margin:var(--sp-5) 0 0">Wines, bottles, values and windows ride
-      either way: they are what the link exists to show. Notes, locations and what you paid are
-      yours, which is why they stay behind unless you tick the box.</p>
+    <p class="hint" style="margin:var(--sp-5) 0 0">Wines, bottles, values, windows, style and
+      the date added ride either way: they are what the link exists to show. Notes, locations,
+      where a wine came from and what you paid are yours, which is why they stay behind unless
+      you tick the box.</p>
   </fieldset>
   </div>
 
@@ -3258,7 +3263,12 @@ function cleanLogChanges(v) {
     seen.add(d.f);
     const one = { f: d.f };
     /* Long text names its field only — notes, Claude's notes, a photo. */
-    if (d.f !== 'notes' && d.f !== 'photo' && d.f !== 'why' && d.f !== 'profile') {
+    if (d.f === 'photo') {
+      /* No value, but WHETHER there was one before and after — or History
+         said "Photo removed" for an added photo and a replaced one alike. */
+      if (d.o) one.o = '1';
+      if (d.n) one.n = '1';
+    } else if (d.f !== 'notes' && d.f !== 'why' && d.f !== 'profile') {
       if (typeof d.o === 'string') one.o = cleanLine(d.o, LOG_VAL_MAX);
       if (typeof d.n === 'string') one.n = cleanLine(d.n, LOG_VAL_MAX);
     }
@@ -3411,6 +3421,11 @@ async function sweepPhotos() {
    in an earlier visit, or on another one. Reads the state as it is NOW. */
 async function sweepPhotoCopies() {
   const live = new Set(photoRecs(state).filter((w) => w.photoAt).map((w) => w.id));
+  /* A photo removed THIS sitting is still within Undo's reach, and with sync
+     on this runs after every sync start, not only at boot — a sign-in or the
+     signal coming back. Its copy stays until the next load (2026-11-12). */
+  const atBoot = new Set(photoGoneAtBoot);
+  photoIds(PHOTO_GONE_KEY).forEach((id) => { if (!atBoot.has(id)) live.add(id); });
   const keys = await photoStore.keys();
   for (const k of keys) if (!live.has(k)) await photoStore.del(k);
 }
@@ -3453,9 +3468,11 @@ async function flushPhotoQueue(cloud) {
    the state the sync verdict left, since a newer cloud copy may have brought
    its record back, photo and all. */
 async function deleteGonePhotos(cloud) {
-  const live = new Set(photoRecs(state).filter((w) => w.photoAt).map((w) => w.id));
   for (const id of photoGoneAtBoot.slice()) {
-    if (!live.has(id)) await cloud.remove(id);
+    /* Read per id, at the moment of the delete: a photo put back on a later
+       id while an earlier delete was in flight must not be removed. */
+    const rec = photoRecs(state).find((x) => x.id === id);
+    if (!(rec && rec.photoAt)) await cloud.remove(id);
     photoGoneDone(id);
   }
 }
@@ -3666,7 +3683,9 @@ function normalizeState(raw) {
         /* Rewritten through the SAME map as the wines' ids, so a reference to a
            wine whose id was replaced still points at it. */
         wineId: it.wineId == null || it.wineId === '' ? null : fixId(it.wineId),
-        date: DATE_RE.test(String(it.date || '')) ? it.date : todayISO(),
+        /* The STRING that passed the test is what is stored: ["2026-10-01"] in a
+           backup stringifies to a good date, and stored raw it threw in every sort. */
+        date: DATE_RE.test(String(it.date || '')) ? String(it.date) : todayISO(),
         rating: cleanRating(it.rating),
         /* How well it had aged, apart from how good it was (SCHEMA 17). */
         heldUp: cleanHeldUp(it.heldUp),
@@ -3743,7 +3762,7 @@ function normalizeState(raw) {
         weight: cleanTag('weight', it.weight),
         heat: cleanTag('heat', it.heat) || (it.food === 'spicy' ? 'hot' : null),
         /* A planned meal may have no day yet; '' is "not decided". */
-        date: DATE_RE.test(String(it.date || '')) ? it.date : '',
+        date: DATE_RE.test(String(it.date || '')) ? String(it.date) : '',
         status: it.status === 'had' ? 'had' : 'planned',
         rating: cleanRating(it.rating),
         note: cleanLine(it.note, NOTES_MAX),
@@ -3837,13 +3856,14 @@ function haltForNewerData(found) {
   throw new Error('halted: data format ' + found);
 }
 
-if (!viewOnly) {
+function haltIfStoredIsNewer() {
   let peek = null;
   try { peek = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); }
   catch (e) { peek = null; }   /* unparseable is load()'s problem, not this one */
   if (peek && typeof peek === 'object' && Number(peek.version || 1) > SCHEMA)
     haltForNewerData(peek.version);
 }
+if (!viewOnly) haltIfStoredIsNewer();
 
 let state = blankState();
 
@@ -5078,7 +5098,8 @@ function historyWhat(e) {
 function changeText(d) {
   const label = LOG_LABEL[d.f];
   if (d.f === 'notes' || d.f === 'why' || d.f === 'profile') return label + ' changed';
-  if (d.f === 'photo') return !d.n ? 'Photo removed' : !d.o ? 'Photo added' : 'Photo replaced';
+  /* An entry from before 2026-11-12 kept neither side: it says only that it changed. */
+  if (d.f === 'photo') return !d.o && !d.n ? 'Photo changed' : !d.n ? 'Photo removed' : !d.o ? 'Photo added' : 'Photo replaced';
   if (!d.o) return label + ': ' + (d.n || '—');
   return label + ': ' + d.o + ' → ' + (d.n || '(cleared)');
 }
@@ -5359,6 +5380,10 @@ function cellText(cell) {
   const copy = cell.cloneNode(true);
   copy.querySelectorAll('[aria-hidden="true"], .sr-only, .tile-help')
     .forEach((el) => el.remove());
+  /* A line break on screen is a separator in a cell: History's Changed column
+     exported "Value: $20 → $30Window: 2025–2030" as one run-on. */
+  copy.querySelectorAll('br').forEach((el) => el.replaceWith('; '));
+  copy.querySelectorAll('.histwhy').forEach((el) => { if (el.previousSibling) el.before('; '); });
   /* The word joiner that keeps a note dot beside its name is invisible on
      screen and would ride into a spreadsheet as a stray character. */
   return copy.textContent.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
@@ -5964,8 +5989,10 @@ function buildSharePayload(st, opts) {
       const r = { id: w.id, vintage: w.vintage, name: w.name, color: w.color, region: w.region, subregion: w.subregion,
                   grape: w.grape, qty: w.qty, valueLow: w.valueLow, valueHigh: w.valueHigh,
                   valueEst: w.valueEst, drinkFrom: w.drinkFrom, drinkTo: w.drinkTo,
-                  source: w.source, added: w.added, profile: w.profile };
-      if (notes) { r.notes = w.notes; r.location = w.location; }
+                  added: w.added, profile: w.profile };
+      /* Came from is free text since SCHEMA 11 ("Gift from …") — the owner's
+         own words, so it rides with the notes, not unasked (2026-11-12). */
+      if (notes) { r.notes = w.notes; r.location = w.location; r.source = w.source; }
       if (o.paid === true) r.paid = w.paid;
       return r;
     }),
@@ -6122,6 +6149,9 @@ function parseWindowCell(cell, yr) {
     return { from: from, to: to };
   }
   if ((m = /(\d{4})\s*\+/.exec(t)) || (m = /\bfrom\s*(\d{4})/i.exec(t))) return { from: Number(m[1]), to: null };
+  /* "Hold until 2028" is when it STARTS; read as an end it showed a wine to
+     keep as one to drink up. */
+  if ((m = /\b(?:hold|cellar|keep|wait)\b[^\d]*\b(?:until|till)\s*(\d{4})/i.exec(t))) return { from: Number(m[1]), to: null };
   if ((m = /\b(?:by|until|till|through|thru|before)\s*(\d{4})/i.exec(t))) return { from: null, to: Number(m[1]) };
   /* "Now", "Drink now", "Ready now" — but a lone year stays unread: "2028"
      could be a start or an end, and a guessed window is a wrong status. */
@@ -6179,7 +6209,17 @@ function parseWineList(text, yr) {
     if (q) { qty = Number(q[1] || q[2]); wine = (wine.slice(0, q.index) + wine.slice(q.index + q[0].length)).trim(); }
     const qCell = at('qty');
     if (qCell !== '' && /^\d{1,3}$/.test(qCell)) qty = Number(qCell);
-    const vm = /^(\d{4}|NV)\b[\s,.-]*(.*)$/i.exec(wine);
+    /* A leading number is the vintage only when it can be one — and not when
+       a Vintage column, or a year after the name, says a different year:
+       "1000 Stories Zinfandel" and "1924 Double Black Cabernet 2021" are names. */
+    const colYear = /^\d{4}$/.test(at('vintage')) ? cleanYear(at('vintage')) : null;
+    let vm = /^(\d{4}|NV)\b[\s,.-]*(.*)$/i.exec(wine);
+    if (vm && /\d/.test(vm[1])) {
+      const lead = cleanYear(vm[1]);
+      const after = /[\s,]+\(?((?:19|20)\d{2})\)?$/.exec(vm[2]);
+      if (lead == null || (colYear != null && colYear !== lead)
+          || (colYear == null && after && Number(after[1]) !== lead)) vm = null;
+    }
     let vintage = vm && /\d/.test(vm[1]) ? Number(vm[1]) : null;
     let rest = vm ? vm[2] : wine;
     /* A vintage written after the name ("Château X 2015") — unless the name
@@ -6199,7 +6239,9 @@ function parseWineList(text, yr) {
                 valueLow: cleanMoney(val.low), valueHigh: cleanMoney(val.high), valueEst: val.est,
                 paid: cleanMoney((/\d[\d,]*(?:\.\d+)?/.exec(at('paid')) || [''])[0].replace(/,/g, '')),
                 drinkFrom: cleanYear(win.from), drinkTo: cleanYear(win.to),
-                region: cleanLine(at('region'), 60), grape: grape,
+                /* This app's own export writes "Region · Sub-region" in one cell. */
+                region: cleanLine(at('region').split(' · ')[0], 60),
+                subregion: cleanLine(at('region').split(' · ').slice(1).join(' · '), 60), grape: grape,
                 color: guessColor(at('color'), grape, name), colorKnown: !!at('color'),
                 location: cleanLine(at('location'), 40), notes: cleanNote(at('notes'), NOTES_MAX),
                 line: i + 1 });
@@ -6560,8 +6602,9 @@ async function lookupWine(w, key, opts) {
     if (call) return { found: call.input, usage: usage };
     /* Append the turn exactly as it came back: a paused search resumes from
        its own trailing server-tool block, with no "continue" message added. */
-    body.messages.push({ role: 'assistant', content: content });
-    if (data.stop_reason === 'pause_turn') continue;
+    /* An empty turn is not appended: the API refuses an assistant message with no content. */
+    if (content.length) body.messages.push({ role: 'assistant', content: content });
+    if (data.stop_reason === 'pause_turn' && content.length) continue;
     if (nudged) break;
     nudged = true;
     body.messages.push({ role: 'user', content: 'Record what you found with record_wine now.' });
@@ -7221,6 +7264,11 @@ function photoRow(ids) {
       const prev = rec.photoAt || null;
       rec.photoAt = nowStamp();
       const keep = row.draft.keep, at = rec.photoAt, id = rec.id;
+      /* What Look Up sends from here on. A window that saves as you go clears
+         the draft below and stays open — without this the next Look Up sent
+         the photo that was loaded when the window opened: none for a first
+         photo, the old one after a Replace (2026-11-12). */
+      row.shown = { data: row.draft.send, at: at };
       /* A refused write (storage full, blocked, private mode) must not leave
          the record claiming a photo that exists nowhere: the claim goes back
          to what it was, and the owner is told. */
@@ -7232,6 +7280,7 @@ function photoRow(ids) {
       });
     } else if (row.removed) {
       rec.photoAt = null;
+      row.shown = null;      /* a removed photo is never sent again */
     }
     row.draft = null; row.removed = false;
   };
@@ -7617,7 +7666,11 @@ $('lookupPanel').addEventListener('click', (e) => {
   const done = applyLookup(lookupLast, !!all, one ? [one.dataset.use] : null);
   /* Taking the label's name or vintage renames the wine in the form; the
      check just paid for is still this wine's, so its stamp follows the name. */
-  if (lookupStamp) lookupStamp.key = wineKey({ vintage: cleanYear($('f_vintage').value), name: cleanLine($('f_name').value, 80) });
+  /* Only then: a name retyped by hand is a different wine, and a Use This on
+     its region must not carry the old answer's stamp over to it. */
+  if (lookupStamp && one && LABEL_KEYS.indexOf(one.dataset.use) !== -1) {
+    lookupStamp.key = wineKey({ vintage: cleanYear($('f_vintage').value), name: cleanLine($('f_name').value, 80) });
+  }
   renderLookupPanel(lookupLast);
   const live = !!LIVE.wineDialog;
   $('lookupNote').textContent = (done.filled.length ? 'Using Claude’s ' + done.filled.join(', ').toLowerCase()
@@ -7929,14 +7982,19 @@ function commitBottle(ctx) {
   Object.assign(o, wine, { date: date, rating: cleanRating($('o_rating').value), heldUp: cleanHeldUp($('o_heldup').value),
     note: cleanLine($('o_note').value, NOTES_MAX), place: cleanLine($('o_place').value, 40) });
   bottlePhoto.applyTo(o);
+  /* save() lends a line with no profile its wine's (fillLineProfiles). Done
+     here first, so History is not told of a clearing that will not stick. */
+  fillLineProfiles(state);
   liveEdit(o, ctx, diffLine(ctx.before, o));
   liveStore(ctx);
   return '';
 }
 /* The bottle window's boxes as they stand, to ask before leaving edits behind. */
 let openFormAtOpen = '';
+/* A tick box by its tick: its .value is "on" either way, and read that way a
+   style-note tick alone looked like no change and was never saved (2026-11-12). */
 const openFormSnap = () => JSON.stringify([...$('openDialog').querySelectorAll('input:not([type="file"]), select, textarea')]
-  .map((el) => el.value));
+  .map((el) => (el.type === 'checkbox' ? el.checked : el.value)));
 /* The pairings had with this bottle, newest first, one button each. A bottle
    can go with any number of meals (2026-11-06) — the button below always
    starts a new one, so it never hides the ones already there. */
@@ -8062,7 +8120,17 @@ $('openSave').addEventListener('click', () => {
      wine is deleted — the same snapshot rule as the name and the window. */
   if (w.photoAt) {
     line.photoAt = w.photoAt;
-    loadPhoto(w).then((p) => { if (p) photoStore.put(line.id, p.data, line.photoAt).then(() => photoQueue(line.id)); });
+    /* A photo that is not on this device, or a refused write, must not leave
+       the line claiming one that exists nowhere — the photo row's own rule. */
+    const lineId = line.id, lineAt = line.photoAt;
+    const unclaim = () => {
+      const cur = state.opened.find((x) => x.id === lineId && x.photoAt === lineAt);
+      if (cur) { cur.photoAt = null; save(); render(); }
+    };
+    loadPhoto(w).then((p) => {
+      if (!p) { unclaim(); return; }
+      photoStore.put(lineId, p.data, lineAt).then((ok) => { if (ok) photoQueue(lineId); else unclaim(); });
+    });
   }
   state.opened.push(line);
   if (dp) {
@@ -8171,6 +8239,9 @@ let pasted = { rows: [], skipped: [] };
 /* What Claude found for each pasted wine, by vintage and name, so editing the
    list keeps the lookups that still match a line. */
 const pasteFound = new Map();
+/* When each answer came back — the wine's check stamp once it is added, so
+   Check Wines does not pick it again and bill the same lookup twice. */
+const pasteFoundAt = new Map();
 const wineKey = (w) => (w.vintage || 'NV') + '|' + String(w.name).toLowerCase().replace(/\s+/g, ' ').trim();
 /* A pasted row with Claude's answer folded in: Claude fills what the list left
    EMPTY and never overrides what the list says (a colour the list did not give
@@ -8197,7 +8268,7 @@ function withLookup(row, r) {
 }
 function openPaste() {
   $('pasteBox').value = '';
-  pasteFound.clear();
+  pasteFound.clear(); pasteFoundAt.clear();
   renderPaste();
   openModal($('pasteDialog'));
 }
@@ -8251,6 +8322,7 @@ $('pasteAdd').addEventListener('click', () => {
         had.valueLow = r.valueLow; had.valueHigh = r.valueHigh; had.valueEst = r.valueEst;
       }
       if (had.drinkFrom == null && had.drinkTo == null) { had.drinkFrom = r.drinkFrom; had.drinkTo = r.drinkTo; }
+      if (r.ai) had.checkedAt = pasteFoundAt.get(wineKey(r.ai.from)) || nowStamp();
       if (!had.region) had.region = r.region;
       if (!had.subregion && r.subregion) had.subregion = r.subregion;
       if (!had.grape) had.grape = r.grape;
@@ -8267,7 +8339,8 @@ $('pasteAdd').addEventListener('click', () => {
       grape: r.grape, qty: r.qty, valueLow: r.valueLow, valueHigh: r.valueHigh, valueEst: r.valueEst,
       paid: r.paid,
       drinkFrom: r.drinkFrom, drinkTo: r.drinkTo, location: r.location || location, source: source,
-      added: todayISO(), notes: r.notes };
+      added: todayISO(), notes: r.notes,
+      checkedAt: r.ai ? pasteFoundAt.get(wineKey(r.ai.from)) || nowStamp() : null };
     logTo(w, r.ai ? lookupEntry(r.ai.r, r.ai.from, w, 'paste') : { at: nowStamp(), k: 'paste' });
     state.wines.push(w);
     added++;
@@ -8320,6 +8393,7 @@ $('pasteLookup').addEventListener('click', async () => {
         const got = await lookupWine(w, key, { signal: ctl.signal });
         if (pasteLookupCtl !== ctl) return;
         pasteFound.set(wineKey(w), readLookup(got.found, w));
+        pasteFoundAt.set(wineKey(w), nowStamp());
       } catch (e) {
         if (e && e.name === 'AbortError') return;
         failed++; lastError = e.message;
@@ -8882,8 +8956,9 @@ async function callTool(body, tool, key, o, what) {
     const content = Array.isArray(data.content) ? data.content : [];
     const call = content.find((b) => b && b.type === 'tool_use' && b.name === tool);
     if (call) return { found: call.input, usage: usage };
-    body.messages.push({ role: 'assistant', content: content });
-    if (data.stop_reason === 'pause_turn') continue;
+    /* An empty turn is not appended: the API refuses an assistant message with no content. */
+    if (content.length) body.messages.push({ role: 'assistant', content: content });
+    if (data.stop_reason === 'pause_turn' && content.length) continue;
     if (nudged) break;
     nudged = true;
     body.messages.push({ role: 'user', content: 'Record your answer with ' + tool + ' now.' });
@@ -9559,7 +9634,7 @@ function openPairing(id, line) {
   else { liveOff('pairingDialog'); $('pairingSave').textContent = 'Save'; $('p_meal').focus(); }
 }
 const pairingFormSnap = () => JSON.stringify([...$('pairingDialog').querySelectorAll('input, select, textarea')]
-  .map((el) => el.value));
+  .map((el) => (el.type === 'checkbox' ? el.checked : el.value)));
 /* One as-you-go save of a pairing. */
 function commitPairing(ctx) {
   const b = readPairingBoxes(true);
@@ -10122,7 +10197,7 @@ $('importFile').addEventListener('change', () => {
     /* The same newer-build boundary as boot, the cloud and the share link. */
     if (raw && Number(raw.version || 1) > SCHEMA) haltForNewerData(raw.version);
     const incoming = normalizeState(raw);
-    if (!incoming.wines.length && !incoming.opened.length) {
+    if (!incoming.wines.length && !incoming.opened.length && !incoming.pairings.length) {
       toast('That file has no wines in it.'); return;
     }
     /* SAY WHAT THE FILE HOLDS before replacing anything. */
@@ -10411,7 +10486,10 @@ KEEPS_PLACE.forEach((id) => {
   zone.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return;
     const el = e.target.closest('[data-tip]');
-    if (!el || el.closest('[data-open]')) { hide(); return; }
+    /* Any row that opens a window — the Cellar's, and the Opened, Pairings and
+       History rows too, which carry other attributes and used to keep a pinned
+       tip behind their window and over the list after it closed. */
+    if (!el || el.closest('.rowlink, [data-open]')) { hide(); return; }
     show(el);
     const r = el.getBoundingClientRect();
     tip.style.left = '0px'; tip.style.top = '0px';
@@ -10945,7 +11023,8 @@ window.wcDescribeChanges = describeChanges;
 window.wcSameCellar = sameCellar;
 
 window.wcGet = () => state;
-window.wcCount =() => state.wines.length + state.opened.length;
+/* Pairings count: a cellar reduced to pairings alone is not an empty one. */
+window.wcCount = () => state.wines.length + state.opened.length + state.pairings.length;
 window.wcAdopt = (incoming, updatedAt) => {
   /* The copy-from-the-future check, live edition: onSnapshot can hand a page
      running yesterday's cached code a document today's build wrote on another
@@ -11062,6 +11141,10 @@ async function boot() {
          than to an empty app — the visitor's figures are still theirs. */
       viewOnly = false;
       window.wcViewOnly = false;
+      /* This page skipped the newer-build check above because it opened as a
+         shared view. It is about to read the reader's OWN copy, so it makes
+         the check now — or a stale build would strip a newer copy and save it. */
+      haltIfStoredIsNewer();
       load();
       toast(e.newerVersion
         ? 'That link was made by a newer version of this app.'
@@ -11710,7 +11793,8 @@ function chooseSyncSource(local, remote, remoteUpdatedAt, opts) {
 }
 
 const recordCount = (data) => (data && data.state && Array.isArray(data.state.wines))
-  ? data.state.wines.length + (Array.isArray(data.state.opened) ? data.state.opened.length : 0) : 0;
+  ? data.state.wines.length + (Array.isArray(data.state.opened) ? data.state.opened.length : 0)
+    + (Array.isArray(data.state.pairings) ? data.state.pairings.length : 0) : 0;
 
 /* The one road into wcAdopt — a copy from another device, or the two copies
    combined — so a test can pin that there is exactly one. */
@@ -12037,7 +12121,18 @@ addEventListener('pagehide', flushPending);
    nothing else would. A sign-in whose verdict never came (getDoc failed
    offline) is started again rather than pushed past. */
 const catchUp = () => {
-  if (!user || !F) return;
+  /* A signed-in device that OPENED offline never loaded Firebase: the boot
+     try above failed, hid the button, and nothing asked again — so an
+     installed app left open for days never synced, with no warning. The signal
+     coming back (or the page being looked at again) is the retry (2026-11-12).
+     NOT in Golf Handicap's module yet — mirror it there. */
+  if (!F) {
+    if (FIREBASE_CONFIG && !inTestHarness && !window.wcViewOnly && shouldBootSync() && navigator.onLine !== false) {
+      ensureInit().then(() => { btn.hidden = false; }).catch(() => { /* still no signal; the next event tries again */ });
+    }
+    return;
+  }
+  if (!user) return;
   if (pushGate.held()) { startSync().catch(setSyncError); return; }
   if (cloud.dirty()) window.cloudFlush();
   if (!unsub) listen();

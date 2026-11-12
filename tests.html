@@ -51,7 +51,7 @@
    go MISSING look exactly like tests that pass — a suite that quietly shrank to
    three checks still says "all 3 tests pass". RAISE THIS when you add tests, and
    lower it only when you retire one deliberately. */
-const EXPECTED = 368;
+const EXPECTED = 378;
 
 /* ── It refuses to run anywhere but localhost, and that is load-bearing ──────
    GitHub Pages publishes this page BESIDE the app, where the iframe below would
@@ -1280,9 +1280,9 @@ function define() {
     eq(Object.keys(p).sort(), ['scope', 'settings', 'sharedAt', 'v', 'wines'],
        'a new top-level key in a share payload is a deliberate decision');
     eq(Object.keys(p.wines[0]).sort(),
-       ['added', 'color', 'drinkFrom', 'drinkTo', 'grape', 'id', 'name', 'profile', 'qty', 'region', 'source',
+       ['added', 'color', 'drinkFrom', 'drinkTo', 'grape', 'id', 'name', 'profile', 'qty', 'region',
         'subregion', 'valueEst', 'valueHigh', 'valueLow', 'vintage'],
-       'and so is a new per-wine one — notes and location are absent unless asked for');
+       'and so is a new per-wine one — notes, location and Came from are absent unless asked for');
     eq(p.settings.soonYears, 1, 'settings ride along — a status means nothing under another rule');
   });
   t('a link round-trips through compression', () => {
@@ -5142,6 +5142,112 @@ function define() {
       j.checked = false; j.dispatchEvent(new W.Event('change', { bubbles: true }));
       eq(wineOf('ar').profile.aromas, ['blackfruit', 'spice', 'oak'], 'an untick comes out of its place');
     } finally { done(); }
+  });
+
+  t('an opened bottle’s style-note ticks save on their own (2026-11-12)', () => {
+    /* The window's snapshot read every box's .value, and a tick box's value is
+       "on" ticked or not — so a tick alone looked like no change and was dropped. */
+    const D = W.document, done = liveSetup();
+    try {
+      H.__plant({ wines: [], opened: [{ id: 'ol-ar', label: '2019 Tick Example', date: '2026-10-01',
+        profile: { sweetness: 'dry', body: 'full', acidity: null, tannin: null, style: null, aromas: ['spice'] } }] });
+      W.openBottleEdit('ol-ar');
+      const box = D.querySelector('#ob_profileBox [data-aroma="oak"]');
+      box.checked = true; box.dispatchEvent(new W.Event('change', { bubbles: true }));
+      eq(H.__state().opened[0].profile.aromas, ['spice', 'oak'], 'the tick is saved as it is made');
+    } finally { done(); }
+  });
+  t('Look Up never sends a label photo the window has just removed (2026-11-12)', async () => {
+    /* In a window that saves as you go, Remove is saved at once and the row's
+       draft is cleared — and Look Up fell back to the copy it had loaded. */
+    const D = W.document, at = '2026-10-24T12:00:00.000Z', mem = new Map([['ph-rm', { data: PHOTO, at: at }]]);
+    const was = H.__photoStore({ get: async (id) => mem.get(id) || null, put: async () => true,
+                                 del: async () => null, keys: async () => [...mem.keys()] });
+    const done = liveSetup(), sent = [];
+    const fake = async (url, init) => {
+      const c = JSON.parse(init.body).messages[0].content;
+      sent.push(Array.isArray(c) && c.some((x) => x.type === 'image'));
+      return { ok: true, status: 200, json: async () => ({ stop_reason: 'tool_use', usage: {},
+        content: [{ type: 'tool_use', name: 'record_wine', id: 't', input: { matched_wine: 'Removed Photo Example',
+          label_name: '', label_vintage: null, confidence: 'high', color: 'red', region: '', appellation: '',
+          grape: '', value_low: null, value_high: null, value_is_estimate: true, value_basis: '',
+          drink_from: null, drink_to: null, window_basis: '', sources: [] } }] }) };
+    };
+    try {
+      await withKey(fake, async () => {
+        H.__plant({ wines: [{ id: 'ph-rm', name: 'Removed Photo Example', qty: 1, photoAt: at }] });
+        W.openWine('ph-rm');
+        for (let i = 0; i < 20 && D.getElementById('photoImg').hidden; i++) await tick();
+        ok(!D.getElementById('photoImg').hidden, 'the photo loaded');
+        D.getElementById('photoRemove').click();
+        D.getElementById('lookupBtn').click();
+        for (let i = 0; i < 50 && !sent.length; i++) await tick();
+        eq(sent, [false], 'one request, and no picture in it');
+      });
+    } finally { done(); H.__photoStore(was); H.__plant(FIXTURE); }
+  });
+
+  group('the 2026-11-12 review');
+  t('a pasted name may start with a number, and a Vintage column or a year after the name wins', () => {
+    const a = H.parseWineList('Wine,Vintage\n1000 Stories Zinfandel,2021\n2019 Plain Example Red,', 2026).rows;
+    eq([a[0].name, a[0].vintage], ['1000 Stories Zinfandel', 2021], 'the column is the vintage; 1000 is the name');
+    eq([a[1].name, a[1].vintage], ['Plain Example Red', 2019], 'a leading year is still the vintage');
+    const b = H.parseWineList('Wine,Where\n1924 Double Black Cabernet 2021,Rack A', 2026).rows[0];
+    eq([b.name, b.vintage], ['1924 Double Black Cabernet', 2021], 'a different year after the name is the vintage');
+  });
+  t('a pasted "Hold until 2028" starts the window, and the app’s own Region cell splits back', () => {
+    const r = H.parseWineList('Wine,Window,Region\n2020 Hold Example,Hold until 2028,"Napa Valley, California · Oakville"\n'
+      + '2020 End Example,until 2030,Rioja', 2026).rows;
+    eq([r[0].drinkFrom, r[0].drinkTo], [2028, null], 'hold until is a start');
+    eq([r[1].drinkFrom, r[1].drinkTo], [null, 2030], 'a bare until is still an end');
+    eq([r[0].region, r[0].subregion], ['Napa Valley, California', 'Oakville'], 'region and sub-region come apart');
+    eq([r[1].region, r[1].subregion], ['Rioja', ''], 'a plain region is left alone');
+  });
+  t('a date that only LOOKS like one once stringified is stored as a string', () => {
+    const st = H.normalizeState({ opened: [{ id: 'o1', label: 'X', date: ['2026-10-01'] }],
+      pairings: [{ id: 'p1', meal: 'Soup', date: ['2026-10-02'] }] });
+    eq([typeof st.opened[0].date, st.opened[0].date], ['string', '2026-10-01']);
+    eq([typeof st.pairings[0].date, st.pairings[0].date], ['string', '2026-10-02']);
+  });
+  t('History says whether a photo was added, replaced or removed', () => {
+    const at = '2026-10-24T12:00:00.000Z', e = (c) => ({ at: at, k: 'edit', c: [c] });
+    const st = H.normalizeState({ wines: [
+      { id: 'a', name: 'A', log: [e({ f: 'photo', o: '', n: at })] },
+      { id: 'b', name: 'B', log: [e({ f: 'photo', o: at, n: at })] },
+      { id: 'c', name: 'C', log: [e({ f: 'photo', o: at, n: '' })] },
+      { id: 'd', name: 'D', log: [e({ f: 'photo' })] }] });
+    const said = {};
+    H.computeHistory(st).forEach((r) => { said[r.wineId] = r.changed.join(); });
+    eq(said, { a: 'Photo added', b: 'Photo replaced', c: 'Photo removed', d: 'Photo changed' });
+    ok(!JSON.stringify(st).includes('"n":"2026'), 'and still no value is kept, only that there was one');
+  });
+  t('a cell with line breaks exports with a separator, not as one run-on', () => {
+    const td = W.document.createElement('td');
+    td.innerHTML = 'Value: $20 → $30<br>Window: 2025–2030<span class="histwhy">Window: an estimate</span>';
+    eq(H.cellText(td), 'Value: $20 → $30; Window: 2025–2030; Window: an estimate');
+  });
+  t('Came from rides in a share link only with the notes', () => {
+    const st = H.normalizeState({ wines: [{ id: 's1', name: 'Gift Example', qty: 1, source: 'Gift from a friend' }] });
+    eq('source' in H.buildSharePayload(st, { keep: 'all' }).wines[0], false, 'left out unasked');
+    eq(H.buildSharePayload(st, { keep: 'all', notes: true }).wines[0].source, 'Gift from a friend', 'carried when ticked');
+  });
+  t('a tap on an Opened or Pairings row shows no tip — its window opens instead', () => {
+    const D = W.document, tip = D.getElementById('rowTip');
+    H.__plant(Object.assign({}, FIXTURE, { pairings: [{ id: 'tp1', meal: 'Tap Example Supper', label: 'A Wine', status: 'planned' }] }));
+    [['tab-opened', '#openedWrap tr.rowlink td'], ['tab-pairings', '#pairingWrap tr.rowlink td']].forEach(([tab, sel]) => {
+      D.getElementById(tab).click();
+      const cell = D.querySelector(sel);
+      ok(cell && cell.closest('[data-tip]'), 'a row with a tip to show: ' + sel);
+      cell.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      ok(tip.hidden, 'nothing pinned on ' + tab);
+    });
+    D.getElementById('tab-cellar').click();
+    H.__plant(FIXTURE);
+  });
+  t('a cellar holding only pairings does not count as empty', () => {
+    H.__plant({ wines: [], opened: [], pairings: [{ id: 'p1', meal: 'Soup', label: 'Gone Wine' }] });
+    eq(W.wcCount(), 1);
+    H.__plant(FIXTURE);
   });
 
   group('the editor never saves a number the reader did not type');

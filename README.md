@@ -13,10 +13,11 @@ cellar on your other devices.
 - **Cellar tab** — tiles for bottles, value, and how many bottles are *past their window*,
   *drink soon*, *ready* and *holding*; the full cellar table, which opens in drinking order (past
   window first, then the windows that close soonest — so it doubles as the list of what to open
-  next), sortable, filterable, with Copy and CSV. Every tab reads the same way: its dashboard
+  next), sortable, filterable, with Copy and CSV. Cellar, Opened and Pairings read the same way: dashboard
   tiles first, then the tables that group it (which filter the list), then the list you work in.
+  History is one list.
 - **Cellar Makeup** (above the Cellar list) — what your cellar is made of right now: every wine with
-  bottles left, grouped by **grape**, **region**, **sub-region**, **colour**, **Drink By** (the year
+  bottles left, grouped by **grape**, **region**, **sub-region**, **type**, **Drink By** (the year
   the window closes, soonest first — when bottles start running out of time) and **Where It Is**
   (the place you keep them) — and by Look Up's style profile (**Sweetness**, **Body**, **Acidity**,
   **Tannin**, **Style**, **Notes**) — with how many
@@ -25,7 +26,7 @@ cellar on your other devices.
   sorts. A name counts as written, ignoring only capitals and extra spaces — a Tempranillo blend
   has its own row, apart from Tempranillo. Find never changes it; the status tiles narrow it (see below).
 - **The grouping tables are filters too.** Press a row in Cellar Makeup — Napa Valley, say — and
-  the Cellar list shows only those wines, while the other five tables recount to them (Grape now
+  the Cellar list shows only those wines, while the other tables recount to them (Grape now
   lists Napa's grapes, with Napa's bottles and shares). Press a row in another table to narrow
   further (wines in both). The other rows of the table you picked from fade but stay — press one to
   add it (either one). A row with
@@ -48,7 +49,7 @@ cellar on your other devices.
   in words, never colour. It goes into the CSV, a pasted
   list can carry a **Paid** (or Price Paid / Cost) column, and a share link carries it only if you
   tick **What you paid** in the Share window.
-- **Enter saves** the wine window, Opened a Bottle, Paste a List and Check Wines — anywhere
+- **Enter saves** the wine window, Opened a Bottle, a pairing's window, Paste a List and Check Wines — anywhere
   but a text area (Notes, the pasted list), where Enter is a new line. On a focused button, Enter
   presses that button.
 - **Date added** in the wine window starts on today for a new wine and can be changed to the
@@ -57,7 +58,7 @@ cellar on your other devices.
 - **Came from** is your own words — a wine club, a shop, a gift — and the box offers back the
   ones you have used before. (It used to be three fixed choices; those became words.)
 - **Point at a row to see the rest of the wine** — the bubble (Money Map's row tip) lists every
-  field its window has that the table has no column for: colour, the style profile, where it came
+  field its window has that the table has no column for: type, the style profile, where it came
   from, when it was added and whether a label photo is kept. Then the wine's notes, if it has any;
   a small dot after the name still says it has notes. The Opened and Pairings lists do the same —
   an opened bottle's window and style profile, a pairing's four meal labels. On a phone, tap the
@@ -84,7 +85,7 @@ cellar on your other devices.
   Claude's explanation of a drinking window is kept only when you took that window. **Find**
   searches the wine, the fields and the values (accents folded, so "vocal" finds Vöcal); **What**
   narrows to a kind — Added, Changed by Hand, Claude, Claude's Offers Left, Opened or Put Back,
-  Undone — and **Field** to entries touching, say, Window. Every heading sorts, Copy and CSV
+  Pairings, Undone — and **Field** to entries touching, say, Window. Every heading sorts, Copy and CSV
   export it, and pressing a line opens its wine. The same list is under **History** at the foot
   of each wine's window. Each wine keeps its **last 20 entries** — the whole cellar syncs as one
   document capped at 1 MB, so History is kept small and never holds the text of your notes. An
@@ -97,7 +98,7 @@ cellar on your other devices.
 - **Log Bottle** — for a bottle opened at dinner, a winery or a tasting: type the wine, press
   **Look Up with Claude** to fill its region, grape and drinking window, and save. It goes straight
   onto the Opened tab and its dashboard without ever being in the Cellar.
-- **Opened at the Right Time** — tiles at the top of the Opened tab count the bottles opened
+- **Opened at the Right Time** — tiles at the top of the Opened tab count the bottles **Opened**, and how many were
   **Early** (before the window opened), **In Window** and **Late** (after it closed), set against
   the window the wine had on the day it was opened, plus the **Average Age** from vintage to
   opening. Press Early, In Window or Late to narrow the list to them, or tick them — and No
@@ -124,16 +125,17 @@ cellar on your other devices.
   District), shown after the region in both lists, copied onto opened bottles, and counted in What
   You Like's own Sub-region table. Run **Check
   Wines** to bring older wines into line — it only changes what you tick.
-- **Folding cards** — At a Glance, Cellar, Drinking Windows Ahead, Opened at the Right Time,
-  What You Like and Bottles Opened fold up to their heading
+- **Folding cards** — every card on every tab (At a Glance, Cellar Makeup, Cellar; Opened at the
+  Right Time, What You Like, Bottles Opened; Pairings at a Glance, What Pairs Well, Pairings;
+  History) folds up to its heading
   (press the heading band, as in Money Map). Which ones you folded is remembered on this device.
 - **When a list doesn't fit as a table** — on a phone, or a half-screen window — it turns into
   a stack of cards, one to a line so it still reads in its sort order: the wine and its status
-  pill on top, the labelled fields below in columns, so on the Cellar, Opened and History lists
+  pill on top, the labelled fields below in columns, so on the Cellar, Opened, Pairings and History lists
   every field sits in the same place on every card as you scroll (2–6 columns depending on the
   list's width; region takes two, a note the whole line; on a phone the pill sits under the name). It switches whenever the table could not give each
   text column about two words a line, so it never scrolls sideways or squeezes into tall rows.
-  This covers the Cellar, the Opened log and the paste preview. The column headings
+  This covers all four tab lists and the paste preview. The column headings
   become a row of **Sort by** buttons. It is layout only: Copy and CSV still export the full table.
 - **Type starts as Not set** — a new wine has no type until you pick one or Look Up finds
   it, so a white saved in a hurry isn't recorded as red.
@@ -150,8 +152,8 @@ cellar on your other devices.
   opens at its top.
 - **Opened One** and **Delete Wine** are in the wine's own window (press its row) — Delete
   folded away under **Delete This Wine**, so it is never one slip from Save: Opened One
-  takes a bottle off the count and writes a line in that log, asking first if you had changed
-  something in the window without saving. Press a line on the Opened tab to change its date,
+  takes a bottle off the count and writes a line in that log, saving first whatever you had
+  changed in the window. Press a line on the Opened tab to change its date,
   rating or note, or to **Remove This Bottle** (folded away at the bottom of the window) — which puts the bottle back on the count, so a
   mistaken press is easy to undo. A pairing had with that bottle goes back to planned.
 - **＋ Add Wine and ✦ Check Wines sit at the top of the Cellar**, above Find, so
@@ -178,16 +180,24 @@ cellar on your other devices.
   Map, Flow Metrics, Sprint Predictability and League Night. Off until you turn it on, and
   remembered on this device. On a phone, where the header scrolls away, the row sticks at the very
   top instead. Tabbing back up the page never leaves a control hidden under it.
-- **Find** (⌘K), **Settings**, **Back Up** (JSON and CSV, Restore, Delete All — which keeps
-  your settings, theme and Claude key), **Share**
-  (a read-only link with the data inside it — Cellar and Opened only, since History never
-  travels in a link), four themes plus Auto — the family's chrome.
-- **A switched-off button looks switched off** — Add and Look Up in the paste window before anything is pasted, Save Ticked Changes before anything is ticked, Copy Link while the share window is working: dimmed, with the "not allowed" cursor, rather than looking pressable and doing nothing. It comes from `theme.css` (pack rule 20, 2026-10-23), not this page.
+- **Find** (⌘K), **Settings** (when Drink Soon starts — this year, or one, two or three years
+  before a window closes; **Show wines with no bottles left**; your Claude key), **Back Up**
+  (a JSON backup and Restore; two CSVs, Wines and Opened Bottles, each the whole list whatever
+  the table is showing; Delete All under **Start Again** — which keeps your settings, theme and
+  Claude key), **Share** (a read-only link with the data inside it — Cellar and Opened only,
+  since Pairings and History never travel in a link. You choose **which wines**: those with
+  bottles left, only what is ready, or everything. Notes, where a wine is kept and where it
+  came from ride only if you tick that box, what you paid only if you tick that one, and the
+  opened list only if you tick the third; **Preview It** shows what the reader will see),
+  four themes plus Auto — the family's chrome.
+- **A blank browser opens on a welcome card** — Start Fresh, **Load Sample Data** (invented
+  wines that reach every feature) or Restore a Backup.
+- **A switched-off button looks switched off** — Add and Look Up in the paste window before anything is pasted, Start in Check Wines with no wine selected, Copy Link while the share window is working: dimmed, with the "not allowed" cursor, rather than looking pressable and doing nothing. It comes from `theme.css` (pack rule 20, 2026-10-23), not this page.
 
 ## Look Up with Claude
 
 **✦ Look Up with Claude** in the wine window and the paste window asks Claude (Opus 5.5) to search
-the web for a wine and come back with its value, drinking window, region, grape and colour, its
+the web for a wine and come back with its value, drinking window, region, sub-region, grape and type, its
 **style profile**, plus the pages it used.
 
 - **The style profile** is the wine's typical style as critics' and the producer's tasting notes
@@ -200,13 +210,13 @@ the web for a wine and come back with its value, drinking window, region, grape 
   profile, not your bottle on one night — an old bottle will have moved on. It sits in a
   **Style profile** fold in the wine window (and an opened bottle's), where you can change any of
   it; an opened bottle with none takes its wine's, so profiling a wine lends it to the bottles
-  you've already opened. Codes, not free text, so the By Style tables can group by them.
+  you've already opened. Codes, not free text, so the grouping tables can group by them.
   **Pair Meal** sends each wine's profile, so it can match weight to weight and acid to acid.
 
 - **A wine pasted twice is looked up once** — the rows merge on Add, so the second lookup would
   be paid for and thrown away.
 - **It fills only what is empty.** Anything you typed or pasted stays. In the wine window each
-  line of Claude's answer — value, window, region, grape, colour — has its own **Use this**, so you
+  line of Claude's answer — value, window, region, sub-region, grape, type — has its own **Use this**, so you
   can take its value and keep your window; a line that already matches says "✓ in the box", and
   **Use all of Claude's answer** takes everything. Editing a saved wine, what it fills and what
   you take is saved straight away (Undo takes it back); adding one, nothing is saved until Save
@@ -327,7 +337,7 @@ more for each such wine; the cost shown up front doesn't count it).
     California").
   - **Left unticked:** an estimate replacing real prices or a published window; one estimate
     replacing another; a window you typed yourself; a region or grape that means something else.
-    A colour you chose is never pre-ticked; one not set yet is filled like an empty box.
+    A type you chose is never pre-ticked; one not set yet is filled like an empty box.
   Any line can still be ticked or unticked by hand. **Tick All** ticks every line on offer and then becomes **Untick All**. A wine
   Claude could not find offers nothing (its History says it was looked for), and one that already matches says so.
 - **Save Ticked Changes** appears once something is ticked, and saves it all at once, so one **Undo** takes the whole check back. Each
@@ -337,7 +347,10 @@ more for each such wine; the cost shown up front doesn't count it).
   That never re-bills a wine by itself: each one checked today opens unselected. A key Claude
   rejects stops the check at once and says why.
 
-Only the wine's vintage, name, region and grape are sent, and only when you press the button.
+What is sent, and only when you press the button: the wine's vintage, name, region and grape;
+where it came from, if you filled that in; for a non-vintage wine, the date you added it; its
+label photo, if it has one; and the region and grape names already in your cellar, so Claude
+spells them your way. Nothing else — no notes, prices or locations.
 The page calls `https://api.anthropic.com` directly — the one host added to its security policy
 for this, as a data call only, never a script.
 
@@ -402,8 +415,9 @@ dinner. Type a dish — "grilled lamb chops with rosemary" — or paste a whole 
   button always starts a new pairing (it reads **Pair With Another Meal** once there is one), and
   the meals the bottle has already been paired with are listed above it under **Paired With**,
   each opening its own pairing. Claude is told the meal, the wine's
-  name, vintage, grape, region and drinking window, when it was opened and how old it was, and
-  your Held Up, rating and note for the bottle — never its price or where you bought it. About
+  name, vintage, type, grape, region, sub-region and drinking window, when it was opened and how
+  old it was, your Held Up and note for the bottle, and your rating and note for the pairing —
+  never its price or where you bought it. About
   **1–2¢ and 4–10 seconds** a note (measured 2026-10-31). **Claude's Notes** is also editable on
   any pairing, and History records that it changed (not what it said).
 - Uses the same API key as Look Up. The recipe is never stored; a pairing keeps only the meal's
@@ -439,13 +453,17 @@ Two shapes are understood:
   Verdict**, in that order, tab-separated, Markdown, or lined up with spaces.
 
 Each wine starts with its vintage (`2019 Sample Hill Reserva`, or `NV …`), or ends with it
-(`Sample Hill Reserva 2019`). The parser reads:
+(`Sample Hill Reserva 2019`). A name may itself start with a number: `1000 Stories Zinfandel`
+keeps its 1000 (it cannot be a year), and when a Vintage column or a year after the name says
+something different — `1924 Double Black Cabernet 2021` — that is the vintage and the leading
+number stays in the name. The parser reads:
 
 - values like `$40-$70`, `$1,200–$1,500`, `~$25–35 (estimate)`, `$20-$25 est.` (both keep the *estimate*
   flag) and `~$36 list, ~$20–27 street` (the street price wins);
 - windows like `2027–2034`, `2025–30`, `2026-2026`, `Now–2031` or `Now through 2031` (Now = this
-  year), `Drink now`, `2030+`, `by 2029` or `until 2029`; an empty window stays empty (*No window*),
+  year), `Drink now`, `2030+`, `by 2029` or `until 2029` (an end), `Hold until 2029` (a start); an empty window stays empty (*No window*),
   and so does a lone year like `2028`, which could be a start or an end;
+- a Region cell written `Region · Sub-region`, as the Cellar's own CSV writes it, back into the two fields;
 - the bottle count from a Bottles column, or `x2` / `(3 bottles)` in the wine cell; one
   bottle otherwise;
 - a Where column per wine — the box in the window fills in only where the list says nothing;
@@ -466,7 +484,8 @@ Sign-in uses Google Identity Services (a popup straight to `accounts.google.com`
 cellar is one Firestore document per Google account: `winecellar/{uid}` holding
 `{ state, updatedAt, rev }`. The module is Golf Handicap's, ported whole — including the two rules
 the family learned the hard way: the first sign-in with data on both sides **asks** which copy
-to keep, and an empty copy never overwrites one with data in it. **An edit made offline never
+to keep, and an empty copy never overwrites one with data in it. A signed-in device that was opened with no signal starts syncing by itself when the signal
+returns (2026-11-12; before, it waited for a reload). **An edit made offline never
 overwrites a newer copy from another device** (2026-10-26): every save carries a version number
 that goes up by one, a save is sent only if the cloud is still the version this device last saw,
 and if another device saved in between the two are **combined** (2026-10-29) rather than one
@@ -521,7 +540,7 @@ characters, opened-bottle notes too.
 
 ## Files
 
-| File | What it is |
+| File | What It Is |
 |---|---|
 | `index.html` | The app — markup, styles, logic and the sync module |
 | `theme.css` | The family palette, a byte-copy of `~/claude-theme-pack` — never edit it here |
@@ -530,6 +549,8 @@ characters, opened-bottle notes too.
 | `sw.js`, `sw-kill.js` | Offline shell (network-first) and its escape hatch |
 | `manifest.webmanifest`, `icon-*.png`, `favicon.ico` | Install as an app; `make_icons.py` draws the glass |
 | `firestore.rules` | Checked-in copy of the deployed Firestore rules |
+| `.github/workflows/` | CI: `tests.yml` runs the suite headless, `codeql.yml` scans the code |
+| `CLAUDE.md`, `LICENSE`, `NOTICE`, `.nojekyll` | Design notes, the MIT licence, the ownership notice, and the switch that stops Pages running Jekyll |
 
 ## Running It Locally
 
@@ -537,7 +558,7 @@ characters, opened-bottle notes too.
 python3 -m http.server 8025
 ```
 
-Open `http://localhost:8025/` for the app and `/tests.html` for the suite (338 tests; the
+Open `http://localhost:8025/` for the app and `/tests.html` for the suite (378 tests; the
 `EXPECTED` floor in the file fails the run if any go missing). CI runs the same page headless
 on every push, plus CodeQL.
 

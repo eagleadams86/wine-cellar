@@ -82,7 +82,7 @@ footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
        stays an ordinary <div> rather than becoming the <main>. -->
   <main>
     <h1>Wine Cellar — Privacy Policy</h1>
-    <p class="meta">Effective October 23, 2026 · updated November 6, 2026: the “never collected” list no longer contradicts the label-photo section above it</p>
+    <p class="meta">Effective October 23, 2026 · updated November 12, 2026: says plainly that the optional Claude features send data without a sign-in, names Anthropic under Third Parties, and a share link now carries where a wine came from only when you tick the notes box</p>
 
     <p>Wine Cellar runs entirely in your browser. This page sets out exactly what data exists,
     where it goes, and who can see it.</p>
@@ -103,9 +103,11 @@ footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 
     <h2>Where That Data Lives</h2>
     <div class="card">
-      <p><strong>In your browser (always).</strong> Everything is stored in your browser's local
-      storage on your own device. If you never sign in, this is the only copy that exists — none
-      of your data is ever transmitted anywhere. Clearing the site's browser data deletes it,
+      <p><strong>In your browser (always).</strong> Everything is stored in your browser's own
+      storage on your own device. If you never sign in, this is the only copy that exists, and
+      none of your data leaves your device unless you use one of the optional features below —
+      the Claude lookups, which send what each one's paragraph says, or a share link you make.
+      Clearing the site's browser data deletes it,
       which is why the app offers a JSON backup you can keep yourself.</p>
       <p><strong>A copy of the app itself, so it opens offline.</strong> The page, its stylesheet
       and its icons are kept on your device — the same public files anyone can read on GitHub,
@@ -130,7 +132,8 @@ footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
       non-vintage wine the date you added it — are sent, together with the list of region and grape names already in
       your cellar, so Claude spells them the way you already do — nothing else from your cellar
       (<strong>Check Wines</strong> sends the same for each wine you select, once you
-      press Start Checking; <strong>Log Bottle</strong> the same for the bottle you are logging)
+      press Start Checking; <strong>Paste a List</strong>'s Look Up the same for each line of the
+      list; <strong>Log Bottle</strong> the same for the bottle you are logging)
       to Anthropic's Claude API,
       which searches the web and sends back a value, a drinking window and its sources. It is billed
       to <em>your</em> API account and handled under
@@ -158,8 +161,9 @@ footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
       in this browser's own storage on your device and, if you are signed in, in your own
       part of the Firestore database (its own document, under the same rule that no other account
       can read). A photo is never put in a share link, is in a downloaded backup only if you tick
-      “Include label photos”, and is deleted from your device and your account the next time the
-      app opens after you remove it or delete its wine or opened bottle.</p>
+      “Include label photos”, and is deleted from your device the next time the
+      app opens after you remove it or delete its wine or opened bottle — and from your account
+      the next time it opens while you are signed in.</p>
     </div>
     <div class="card">
       <p><strong>Backups you download.</strong> “Download Backup” writes a JSON file straight to
@@ -168,7 +172,7 @@ footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
     </div>
     <div class="card">
       <p><strong>Read-only links you create (optional).</strong> “Share” builds a link containing
-      the wines you pick — and, only if you tick the boxes, their notes and locations, what you
+      the wines you pick — and, only if you tick the boxes, their notes, locations and where they came from, what you
       paid for them, and your opened bottles. That data is packed <em>into the link itself</em>, after the
       <code>#</code> — the part of a web address a browser never sends to any server. Nothing is
       uploaded and nothing identifying travels. A link is a frozen snapshot and
@@ -189,6 +193,11 @@ footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
     and only if, you sign in. Their handling of that data is covered by
     <a href="https://firebase.google.com/support/privacy" rel="noopener noreferrer">Firebase's
     privacy documentation</a>.</p>
+    <p><strong>What the optional Claude features send</strong> — Look Up, Check Wines, Pair
+    Meal and Ask Claude, each described above — goes to Anthropic's Claude API, with your own
+    API key, if and only if you add a key and press one of those buttons. Anthropic's handling
+    of it is covered by <a href="https://www.anthropic.com/legal/privacy" rel="noopener noreferrer">Anthropic's
+    privacy policy</a>.</p>
     <p><strong>Google's code is fetched only when you ask for it.</strong> Nothing of Google's
     loads on an ordinary visit. The Firebase and sign-in scripts come from
     <code>www.gstatic.com</code> and <code>accounts.google.com</code> the moment you reach for
@@ -205,7 +214,9 @@ footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 
     <h2>Deleting Your Data</h2>
     <p>Signed out: clear this site's data in your browser, and it is gone. Signed in: “Delete
-    All Data” in the Back Up window clears the stored copy too. To have the whole stored
+    All Data” in the Back Up window empties the stored copy too — every wine, opened bottle and
+    pairing; your settings stay in it, and label photos stored with it go the next time the app
+    opens while you are signed in. To have the whole stored
     document deleted, email <a href="mailto:eagleadams86@gmail.com">eagleadams86@gmail.com</a>
     from the Google account you signed in with, and it will be removed.</p>
 

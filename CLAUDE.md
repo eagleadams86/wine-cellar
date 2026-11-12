@@ -696,6 +696,58 @@ the family doesn't.
 - **The table's own order is drinking order** — past the window, drink soon, ready, hold,
   none; then the window that closes soonest. The Wine column sorts by name, then vintage.
 
+## Fixes From the 2026-11-12 Review
+
+Bugs, WCAG, security and README, read end to end. axe: 0 violations in four themes at 1440 and
+390, every tab and dialog; keyboard pass clean (rings, traps, focus return). Each fix has a test
+proven red first unless marked. Don't re-audit these.
+
+- **A window's snapshot reads a tick box by `.checked`** — `openFormSnap` and `pairingFormSnap`
+  read `.value` ("on" either way), so an opened bottle's style-note tick alone was never saved.
+  A new `*FormSnap` copies `wineFormSnap`.
+- **`photoRow.applyTo` sets `row.shown`** — a live window clears the draft and stays open, and
+  `forLookup` fell back to the photo loaded at open: no photo sent after adding one, the OLD one
+  after Replace, a REMOVED one still sent.
+- **History's photo entries keep presence flags** (`o`/`n` = `'1'`, never a value): every photo
+  change read "Photo removed". An older entry with neither says "Photo changed".
+- **`cellText` turns `<br>` and `.histwhy` into `; `** — History's Changed cell exported as a run-on.
+- **Paste:** a leading number is the vintage only if `cleanYear` takes it and no Vintage column
+  or trailing year disagrees; `Hold until 2028` is a START; a `Region · Sub-region` cell (this
+  app's own CSV) splits back; a wine added after the paste window's Look Up gets `checkedAt`
+  (`pasteFoundAt`), so Check Wines does not re-bill it (no test — needs a live answer).
+- **`source` rides in a share link only with the notes tick** (free text since SCHEMA 11). No
+  payload-version bump: an absent source reads as ''. privacy.html and the Share window say so.
+- **Opened/pairing `date` is stored as the STRING that passed the test** — `["2026-10-01"]` in a
+  backup passed `DATE_RE` stringified, was stored as an array and threw in every sort (blank page).
+- **`sweepPhotoCopies` spares photos removed this sitting** (on `wine-photo-gone` but not in
+  `photoGoneAtBoot`): with sync on it runs after every sync start, and Undo could bring back a
+  wine whose only copy it had deleted. `deleteGonePhotos` re-reads the state per id. (No test.)
+- **Opened One's photo copy un-claims `photoAt`** when the wine's photo is not on this device or
+  the write is refused — `applyTo`'s rule. (No test.)
+- **`lookupStamp.key` moves only on a Use This of the name or vintage** (`LABEL_KEYS`). (No test.)
+- **`haltIfStoredIsNewer()`** is the boot peek as a function, called again when a share link
+  fails to decode — that path fell through to `load()` unchecked.
+- **Touch tip guard is `.rowlink`**, not `[data-open]`: Opened, Pairings and History rows kept a
+  pinned tip behind their window.
+- **`wcCount` / `recordCount` / the import emptiness test count pairings.**
+- **`commitBottle` runs `fillLineProfiles` before its diff** — clearing a line's profile is undone
+  by save() (the lending rule), and History used to log a change that did not stick. STILL OPEN:
+  a line cannot be given "no profile" while its wine has one; that needs a cleared marker and a
+  SCHEMA bump. Ask Charles before building it.
+- **An empty Claude turn is not appended** in `lookupWine` / `callTool` (the API refuses an
+  assistant message with no content). (No test.)
+- **Sync retries after an offline launch** — `catchUp` calls `ensureInit()` when `F` was never
+  set (boot failed offline and hid the button; nothing asked again). NOT yet in Golf Handicap or
+  the other apps carrying its module — mirror it. (No test: needs Firebase.)
+- **`#dataDialog .datarow button` wraps** — at 320px the Opened Bottles CSV button made the Back
+  Up window scroll sideways (WCAG 1.4.10). Same markup in the other five apps; check their labels.
+- **Left alone on purpose:** the engine's `held` snapshot is not cleared when a push throws (a
+  temporary on-screen revert to an older cloud copy; Golf's engine, fix there first and re-run
+  the sim); `sw.js` neither awaits `cache.put` nor refreshes entries the app page never requests
+  (privacy.html offline can lag) — the family's worker, change all seven together;
+  `cleanSource` still rewrites a typed `other` / `cellar` / `wineaccess`; a 3-row note box on an
+  opened line or pairing flattens line breaks (`cleanLine`).
+
 ## Firebase
 
 Project `winecellar-fa733` (Spark). Google sign-in on; `eagleadams86.github.io` authorized;
@@ -707,6 +759,6 @@ was a one-line version of the cellar rule.
 
 ## Tests
 
-`tests.html`, `EXPECTED = 368`. Run it headless (Playwright) rather than in the Browser pane:
+`tests.html`, `EXPECTED = 378`. Run it headless (Playwright) rather than in the Browser pane:
 the pane throttles hidden timers and its focus heuristics turn the 705px keyboard-focus check
 red on untouched code.
