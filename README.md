@@ -490,7 +490,9 @@ overwrites a newer copy from another device** (2026-10-26): every save carries a
 that goes up by one, a save is sent only if the cloud is still the version this device last saw,
 and if another device saved in between the two are **combined** (2026-10-29) rather than one
 replacing the other. An offline edit waits on this device and goes up, through the same check,
-when the connection comes back. Device clocks no longer decide anything. Nothing from Google is
+when the connection comes back. A save that fails part-way no longer flashes an older copy
+(2026-11-12): a copy that arrived while it was being sent is looked at straight away rather
+than replayed after the next save that works. Device clocks no longer decide anything. Nothing from Google is
 fetched until you reach for the sync button (or were already signed in on this device).
 
 **When both devices changed the cellar, both sets of changes are kept.** Each device remembers
@@ -558,7 +560,7 @@ characters, opened-bottle notes too.
 python3 -m http.server 8025
 ```
 
-Open `http://localhost:8025/` for the app and `/tests.html` for the suite (378 tests; the
+Open `http://localhost:8025/` for the app and `/tests.html` for the suite (380 tests; the
 `EXPECTED` floor in the file fails the run if any go missing). CI runs the same page headless
 on every push, plus CodeQL.
 

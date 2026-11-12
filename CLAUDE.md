@@ -737,13 +737,17 @@ proven red first unless marked. Don't re-audit these.
 - **An empty Claude turn is not appended** in `lookupWine` / `callTool` (the API refuses an
   assistant message with no content). (No test.)
 - **Sync retries after an offline launch** — `catchUp` calls `ensureInit()` when `F` was never
-  set (boot failed offline and hid the button; nothing asked again). NOT yet in Golf Handicap or
-  the other apps carrying its module — mirror it. (No test: needs Firebase.)
+  set (boot failed offline and hid the button; nothing asked again). Mirrored the same day to
+  Golf Handicap, Money Map and League Night (its own shape). Pinned as text; driven by hand in
+  headless Chromium and WebKit with Google's hosts blocked, then released.
 - **`#dataDialog .datarow button` wraps** — at 320px the Opened Bottles CSV button made the Back
-  Up window scroll sideways (WCAG 1.4.10). Same markup in the other five apps; check their labels.
-- **Left alone on purpose:** the engine's `held` snapshot is not cleared when a push throws (a
-  temporary on-screen revert to an older cloud copy; Golf's engine, fix there first and re-run
-  the sim); `sw.js` neither awaits `cache.put` nor refreshes entries the app page never requests
+  Up window scroll sideways (WCAG 1.4.10). The other five apps were measured at 320px the same
+  day: none overflows (widest label 233px in a 250px row), so none took the rule.
+- **The engine's parked snapshot is never replayed stale** — fixed in Golf Handicap and copied
+  here verbatim with its sim (scenarios 11, 11b, 12): a push that threw, or that found the cloud
+  moved, left `held` parked, and the next push that worked replayed it over this device's later
+  write. See Golf Handicap's CLAUDE.md, "Sync Fixes From Wine Cellar's 2026-11-12 Review".
+- **Left alone on purpose:** `sw.js` neither awaits `cache.put` nor refreshes entries the app page never requests
   (privacy.html offline can lag) — the family's worker, change all seven together;
   `cleanSource` still rewrites a typed `other` / `cellar` / `wineaccess`; a 3-row note box on an
   opened line or pairing flattens line breaks (`cleanLine`).
@@ -759,6 +763,6 @@ was a one-line version of the cellar rule.
 
 ## Tests
 
-`tests.html`, `EXPECTED = 378`. Run it headless (Playwright) rather than in the Browser pane:
+`tests.html`, `EXPECTED = 380`. Run it headless (Playwright) rather than in the Browser pane:
 the pane throttles hidden timers and its focus heuristics turn the 705px keyboard-focus check
 red on untouched code.
