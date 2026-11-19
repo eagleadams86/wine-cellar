@@ -763,6 +763,18 @@ was a one-line version of the cellar rule.
 
 ## Tests
 
-`tests.html`, `EXPECTED = 380`. Run it headless (Playwright) rather than in the Browser pane:
+`tests.html`, `EXPECTED = 381`. Run it headless (Playwright) rather than in the Browser pane:
 the pane throttles hidden timers and its focus heuristics turn the 705px keyboard-focus check
 red on untouched code.
+
+## The Late Echo (2026-11-19, found in Money Map)
+
+`onSnapshot` hears this device's own transaction write some time AFTER the commit returns. Two
+saves close together both commit, and then the first one's echo arrives: not the base, nothing
+unsent, so `syncPlan` said `adopt` — the screen went back a save and toasted "Synced from
+another device", twice, with no other device involved. `makeCloudSync` now remembers every tag
+`setBase` replaces (`past` / `wasBase`, 64, in memory) and `snapshot()` drops a copy this device
+once held as its base. Not "ignore a lower rev": an old-code page writes with no `rev` and must
+still be heard. The copy a transaction read and the one `start()` reads are never filtered.
+Sim scenarios 13 and 13b (`lateEcho`, `lateEchoParked`), red first. Same text in Money Map,
+Golf Handicap, Wine Cellar and PAPTrack web.

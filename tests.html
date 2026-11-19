@@ -51,7 +51,7 @@
    go MISSING look exactly like tests that pass — a suite that quietly shrank to
    three checks still says "all 3 tests pass". RAISE THIS when you add tests, and
    lower it only when you retire one deliberately. */
-const EXPECTED = 380;
+const EXPECTED = 381;
 
 /* ── It refuses to run anywhere but localhost, and that is load-bearing ──────
    GitHub Pages publishes this page BESIDE the app, where the iframe below would
@@ -284,6 +284,43 @@ async function runSyncSim(W) {
     A.edit('a2'); await A.sync.push();
     await new Promise((res) => setTimeout(res, 0));
     r.movedParked = { took: took, A: clone(A.rounds), cloud: clone(cloud.doc.state.rounds) };
+  });
+  /* 13. This device's own EARLIER write, heard late (2026-11-19). The listener
+     runs behind the transactions: two saves close together both land, and only
+     then does the listener deliver the first. It is not the base any more, and
+     nothing here is unsent, so it was taken as another device's change — the
+     screen went back a save and said "Synced from another device", then the
+     second write arrived and it said so again. Then another device really does
+     write, and that is still heard. */
+  await step(async () => {
+    const cloud = makeCloud(), A = makeDevice(cloud), B = makeDevice(cloud);
+    A.edit('a1'); await A.start(); await B.start();
+    A.edit('a2'); await A.sync.push();
+    const first = clone(cloud.doc);
+    A.edit('a3'); await A.sync.push();
+    const before = A.log.length;
+    await A.sync.snapshot(first);
+    await A.hear();
+    const late = { A: clone(A.rounds), quiet: A.log.length === before, dirty: A.sync.dirty() };
+    await B.hear(); B.edit('b1'); await B.sync.push();
+    await A.hear();
+    r.lateEcho = { late: late, A: clone(A.rounds), heard: A.log.slice(before) };
+  });
+  /* 13b. The same echo PARKED: it arrives while the second save is still on its
+     way up, waits behind it, and is looked at once that save has landed. */
+  await step(async () => {
+    const cloud = makeCloud(), A = makeDevice(cloud);
+    A.edit('a1'); await A.start();
+    A.edit('a2');
+    A.beforeCommit = async () => {
+      A.edit('a3'); A.sync.push();
+      A.beforeCommit = async () => { A.sync.snapshot(clone(cloud.doc)); };
+    };
+    const before = A.log.length;
+    await A.sync.push();
+    await new Promise((res) => setTimeout(res, 0));
+    r.lateEchoParked = { A: clone(A.rounds), cloud: clone(cloud.doc.state.rounds),
+      quiet: A.log.length === before, dirty: A.sync.dirty() };
   });
   r.errors = errors;
   return r;
@@ -6147,6 +6184,15 @@ function define() {
     eq(r.failHeard, { err: 'unavailable', A: ['a1', 'b1'], asked: false },
        'another device’s write parked behind the failure is looked at, not forgotten');
     eq(r.movedParked, { took: ['a1', 'b1'], A: ['a1', 'b1', 'a2'], cloud: ['a1', 'b1', 'a2'] });
+  });
+  t('this device’s own earlier save, heard late, is not another device’s change (2026-11-19)', async () => {
+    const r = await simR();
+    eq(r.lateEcho.late, { A: ['a1', 'a2', 'a3'], quiet: true, dirty: false },
+       'two saves close together: the first one’s echo must not put the screen back a save');
+    eq([r.lateEcho.A, r.lateEcho.heard], [['a1', 'a2', 'a3', 'b1'], ['synced']],
+       'and a real change from another device is still taken afterwards, once');
+    eq(r.lateEchoParked, { A: ['a1', 'a2', 'a3'], cloud: ['a1', 'a2', 'a3'], quiet: true, dirty: false },
+       'the same echo parked behind the second save');
   });
   t('a signed-in device that opened with no signal asks again when it comes back (2026-11-12)', () => {
     /* The boot load failed offline, hid the button, and nothing asked again:

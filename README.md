@@ -485,7 +485,7 @@ cellar is one Firestore document per Google account: `winecellar/{uid}` holding
 `{ state, updatedAt, rev }`. The module is Golf Handicap's, ported whole — including the two rules
 the family learned the hard way: the first sign-in with data on both sides **asks** which copy
 to keep, and an empty copy never overwrites one with data in it. A signed-in device that was opened with no signal starts syncing by itself when the signal
-returns (2026-11-12; before, it waited for a reload). **An edit made offline never
+returns (2026-11-12; before, it waited for a reload). **The app no longer mistakes its own save for another device's** (2026-11-19). Two saves close together both reached Google, and then Google's echo of the FIRST one arrived; the app read it as a change from somewhere else, stepped the screen back one save and said "Synced from another device" — with one device and nothing else open. It now remembers the copies it has already moved on from and ignores them when they come round again. Found in Money Map. **An edit made offline never
 overwrites a newer copy from another device** (2026-10-26): every save carries a version number
 that goes up by one, a save is sent only if the cloud is still the version this device last saw,
 and if another device saved in between the two are **combined** (2026-10-29) rather than one
@@ -560,7 +560,7 @@ characters, opened-bottle notes too.
 python3 -m http.server 8025
 ```
 
-Open `http://localhost:8025/` for the app and `/tests.html` for the suite (380 tests; the
+Open `http://localhost:8025/` for the app and `/tests.html` for the suite (381 tests; the
 `EXPECTED` floor in the file fails the run if any go missing). CI runs the same page headless
 on every push, plus CodeQL.
 
